@@ -8,9 +8,11 @@ A draft GitHub release does not satisfy the default-listing release requirement.
 ## Release policy
 
 **2026.10.1 was the first published fork release for custom installation.**
-The current release candidate is **2026.11.1**. The latest upstream
-release verified on October 25, 2026 was
-[2026.9.1](https://github.com/uvjim/hass_hdhomerun/releases/tag/2026.9.1).
+The latest published fork release is **2026.11.1**; the current release
+candidate is **2026.12.1**. The latest upstream release verified on
+December 20, 2026 was
+[2026.12.1](https://github.com/uvjim/hass_hdhomerun/releases/tag/2026.12.1),
+which this candidate merges.
 The fork follows upstream's `year.month.revision` versioning, with its own
 release sequence. HACS tracks releases per repository; an upstream release with
 the same version does not conflict with this fork's release. Optional beta tags
@@ -23,8 +25,8 @@ The HACS eligibility workflow is currently `disabled_manually` at the owner's
 explicit request; do not re-enable it without authorization or claim eligibility.
 The inherited Apache-2.0 license does not itself establish default-list readiness
 or settle every provenance question. See the
-[current release notes](releases/2026.11.1.md) and the unchanged
-[historical 2026.10.1 notes](releases/2026.10.1.md).
+[current release notes](releases/2026.12.1.md) and the unchanged historical
+[2026.11.1](releases/2026.11.1.md) and [2026.10.1](releases/2026.10.1.md) notes.
 
 ## Release review and default-list requirements
 
@@ -126,7 +128,7 @@ fork changes to `main`. Do not reset either fork branch to upstream.
 
 ## Validate the exact release candidate
 
-1. Prepare `2026.11.1` in `custom_components/hdhomerun/manifest.json` in source.
+1. Prepare `2026.12.1` in `custom_components/hdhomerun/manifest.json` in source.
    For later releases, choose the next calendar version. The version must be
    committed on `main` before any matching tag is authorized.
 2. Run Python tests, Ruff, dashboard tests, Markdown lint, workflow lint,

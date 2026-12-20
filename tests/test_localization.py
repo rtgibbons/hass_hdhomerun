@@ -18,15 +18,17 @@ from homeassistant.helpers.entity_platform import EntityPlatform
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from custom_components.hdhomerun import binary_sensor, button, select, sensor, update
-from custom_components.hdhomerun.button import EPGButton, LineupButton
+from custom_components.hdhomerun.button import LineupButton
 from custom_components.hdhomerun.const import (
     CONF_DATA_COORDINATOR_GENERAL,
     CONF_DATA_COORDINATOR_TUNER_STATUS,
     CONF_EPG_PROXY,
     DOMAIN,
 )
+from custom_components.hdhomerun.epg_buttons import EPGButton
+from custom_components.hdhomerun.epg_sensors import EPGStatus
 from custom_components.hdhomerun.pyhdhr.const import DiscoverMode
-from custom_components.hdhomerun.sensor import EPGStatus, HDHomerunSensor, HDHomerunTunerSensor
+from custom_components.hdhomerun.sensor import HDHomerunSensor, HDHomerunTunerSensor
 
 TRANSLATIONS = Path(__file__).parents[1] / "custom_components/hdhomerun/translations"
 

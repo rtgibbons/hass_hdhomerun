@@ -32,7 +32,7 @@ from .const import (
     SIGNAL_HDHOMERUN_CHANNEL_SCANNING_STARTED,
     SIGNAL_HDHOMERUN_CHANNEL_SOURCE_CHANGE,
 )
-from .epg import EPGProxy
+from .epg_buttons import build_epg_buttons
 from .pyhdhr.const import DiscoverMode
 from .pyhdhr.discover import HDHomeRunDevice
 
@@ -61,9 +61,9 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Create the button."""
-    coordinator: DataUpdateCoordinator = hass.data[DOMAIN][config_entry.entry_id][
-        CONF_DATA_COORDINATOR_GENERAL
-    ]
+    coordinator: DataUpdateCoordinator[HDHomeRunDevice | None] = hass.data[DOMAIN][
+        config_entry.entry_id
+    ][CONF_DATA_COORDINATOR_GENERAL]
 
     buttons: list[HDHomeRunButton] = [
         HDHomeRunButton(
@@ -81,7 +81,7 @@ async def async_setup_entry(
         )
     ]
 
-    if coordinator.data.channel_sources:
+    if coordinator.data is not None and coordinator.data.channel_sources:
         buttons.append(
             HDHomeRunButton(
                 additional_description=AdditionalButtonDescription(
@@ -103,7 +103,10 @@ async def async_setup_entry(
             )
         )
 
-    if coordinator.data.discovery_method is DiscoverMode.HTTP:
+    if (
+        coordinator.data is not None
+        and coordinator.data.discovery_method is DiscoverMode.HTTP
+    ):
         buttons.append(
             LineupButton(
                 config_entry=config_entry,
@@ -117,10 +120,7 @@ async def async_setup_entry(
         )
 
     if (proxy := hass.data[DOMAIN][config_entry.entry_id].get(CONF_EPG_PROXY)) is not None:
-        buttons.extend([
-            EPGButton(config_entry, proxy, "refresh"),
-            EPGButton(config_entry, proxy, "rotate"),
-        ])
+        buttons.extend(build_epg_buttons(config_entry, proxy))
     async_add_entities(buttons)
 
     buttons_to_remove: list = []
@@ -154,7 +154,7 @@ class HDHomeRunButton(HDHomerunEntity, ButtonEntity, ABC):
 
     def __init__(
         self,
-        coordinator: DataUpdateCoordinator,
+        coordinator: DataUpdateCoordinator[HDHomeRunDevice | None],
         config_entry: ConfigEntry,
         description: ButtonEntityDescription,
         additional_description: AdditionalButtonDescription | None = None,
@@ -193,10 +193,14 @@ class HDHomeRunButton(HDHomerunEntity, ButtonEntity, ABC):
 
     async def async_press(self) -> None:
         """Handle the button being pressed."""
+        device = self.coordinator.data
+        if device is None:
+            raise RuntimeError("HDHomeRun coordinator has no device data")
+
         await _async_button_pressed(
             action=self._additional_description.press_action,
             action_arguments=self._additional_description.press_action_arguments.copy(),
-            device=self.coordinator.data,
+            device=device,
             hass=self.hass,
             self=self,
         )
@@ -222,29 +226,3 @@ class LineupButton(HDHomerunEntity, ButtonEntity):
                 translation_domain=DOMAIN,
                 translation_key="lineup_refresh_failed",
             )
-
-
-class EPGButton(ButtonEntity):
-    """Authenticated EPG maintenance action."""
-
-    _attr_has_entity_name = True
-
-    def __init__(self, entry: ConfigEntry, proxy: EPGProxy, action: str) -> None:
-        """Bind a maintenance button to the entry's cache."""
-        self.proxy = proxy
-        self.action = action
-        self._attr_unique_id = f"{entry.unique_id}::epg::{action}"
-        self._attr_translation_key = f"epg_{action}"
-        self._attr_device_info = {"identifiers": {(DOMAIN, entry.unique_id)}}
-
-    async def async_press(self) -> None:
-        """Refresh or revoke the previous URL."""
-        if self.action == "refresh":
-            if not await self.proxy.refresh():
-                raise HomeAssistantError(
-                    "EPG refresh failed; see the EPG status sensor",
-                    translation_domain=DOMAIN,
-                    translation_key="epg_refresh_failed",
-                )
-        else:
-            await self.proxy.rotate(self.hass.data[DOMAIN]["_epg_tokens"])
