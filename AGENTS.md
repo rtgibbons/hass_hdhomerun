@@ -22,7 +22,7 @@ JavaScript dashboard components. Preserve attribution to uvjim and contributors.
 
 ## Local setup
 
-Use Python 3.14 for HA 2026.11.0 compatibility, and Node 24 or 26 for dashboard
+Use Python 3.14 for HA 2026.12.2 compatibility, and Node 24 or 26 for dashboard
 tests. CI also tests Python 3.13 with HA 2026.2.3 for backward compatibility.
 There is no `package.json`, npm install step, frontend compilation, or standalone
 dev server. Run commands from the repository root.
@@ -124,7 +124,10 @@ Before an authorized merge, check all current PR checks, not just the Validate
 badge. That badge reports code validation; **HACS: Custom** is an installation
 channel label, not eligibility certification.
 
-`main.yml` runs on version tags and requires Validate before packaging.
+`main.yml` runs on version tags and requires Validate before packaging. It also
+carries upstream's `workflow_dispatch` trigger, kept to stay aligned with
+upstream; the same gates run, so a manual run from a branch fails the tag check.
+Do not dispatch it against an already published tag.
 The manifest must match the tag (`year.month.revision`, optional `bN`, no `v`),
 the commit must be on `main`, and curated `docs/releases/<tag>.md` must exist.
 The ZIP contains runtime files at its root and the root license if present.
