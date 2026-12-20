@@ -15,8 +15,9 @@ from homeassistant.helpers.entity_platform import EntityPlatform
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from custom_components.hdhomerun import _async_press_refresh_button, epg
-from custom_components.hdhomerun.button import EPGButton, LineupButton
+from custom_components.hdhomerun.button import LineupButton
 from custom_components.hdhomerun.const import DOMAIN
+from custom_components.hdhomerun.epg_buttons import EPGButton
 from custom_components.hdhomerun.pyhdhr.const import DiscoverMode
 
 
