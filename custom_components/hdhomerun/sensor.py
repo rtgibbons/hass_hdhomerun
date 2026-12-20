@@ -22,12 +22,18 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import PERCENTAGE, UnitOfDataRate, UnitOfFrequency
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
-from . import HDHomerunEntity, HDHomerunTunerEntity, entity_cleanup
+from . import (
+    HDHomerunEntity,
+    HDHomerunTunerEntity,
+    _require_config_entry_unique_id,
+    entity_cleanup,
+)
 from .const import (
     CONF_DATA_COORDINATOR_GENERAL,
     CONF_DATA_COORDINATOR_TUNER_STATUS,
@@ -42,9 +48,9 @@ from .const import (
     DOMAIN,
     UPDATE_DOMAIN,
 )
+from .epg import EPGProxy
 from .pyhdhr.const import DiscoverMode
 from .pyhdhr.discover import HDHomeRunDevice
-from .epg import EPGProxy
 
 # endregion
 
@@ -58,11 +64,12 @@ class EPGStatus(SensorEntity):
 
     def __init__(self, entry: ConfigEntry, proxy: EPGProxy) -> None:
         """Bind the status entity to the entry's cache."""
+        unique_id = _require_config_entry_unique_id(entry)
         self.entry = entry
         self.proxy = proxy
-        self._attr_unique_id = f"{entry.unique_id}::epg::status"
+        self._attr_unique_id = f"{unique_id}::epg::status"
         self._attr_translation_key = "epg_status"
-        self._attr_device_info = {"identifiers": {(DOMAIN, entry.unique_id)}}
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, unique_id)})
 
     async def async_added_to_hass(self) -> None:
         """Listen for snapshot and token changes."""
@@ -92,8 +99,10 @@ class EPGStatus(SensorEntity):
             "last_error_type": proxy.error,
             **{key: value for key, value in proxy.summary.items() if key != "channel_names"},
         }
-        device = self.hass.data[DOMAIN][self.entry.entry_id][CONF_DATA_COORDINATOR_GENERAL].data
-        lineup = device.channels or []
+        device: HDHomeRunDevice | None = self.hass.data[DOMAIN][self.entry.entry_id][
+            CONF_DATA_COORDINATOR_GENERAL
+        ].data
+        lineup = (device.channels or []) if device is not None else []
         names = {name.casefold() for name in proxy.summary.get("channel_names", [])}
         unmatched = [f"{channel.get('GuideNumber', '?')} {channel.get('GuideName', '')}" for channel in lineup
                      if channel.get("GuideName", "").casefold() not in names
@@ -188,7 +197,7 @@ async def async_setup_entry(
         DOMAIN
     ][config_entry.entry_id][CONF_DATA_COORDINATOR_TUNER_STATUS]
 
-    sensors: list = []
+    sensors: list[SensorEntity] = []
     sensors_to_remove: list[HDHomerunSensor] = []
 
     if (proxy := hass.data[DOMAIN][config_entry.entry_id].get(CONF_EPG_PROXY)) is not None:

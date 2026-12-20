@@ -17,6 +17,7 @@ from homeassistant.components.button import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import (
     async_dispatcher_connect,
     async_dispatcher_send,
@@ -24,7 +25,7 @@ from homeassistant.helpers.dispatcher import (
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
-from . import HDHomerunEntity, entity_cleanup
+from . import HDHomerunEntity, _require_config_entry_unique_id, entity_cleanup
 from .const import (
     CONF_DATA_COORDINATOR_GENERAL,
     CONF_EPG_PROXY,
@@ -32,8 +33,8 @@ from .const import (
     SIGNAL_HDHOMERUN_CHANNEL_SCANNING_STARTED,
     SIGNAL_HDHOMERUN_CHANNEL_SOURCE_CHANGE,
 )
-from .pyhdhr.discover import HDHomeRunDevice
 from .epg import EPGProxy
+from .pyhdhr.discover import HDHomeRunDevice
 
 # endregion
 
@@ -64,7 +65,7 @@ async def async_setup_entry(
         config_entry.entry_id
     ][CONF_DATA_COORDINATOR_GENERAL]
 
-    buttons: list[HDHomeRunButton] = [
+    buttons: list[ButtonEntity] = [
         HDHomeRunButton(
             additional_description=AdditionalButtonDescription(
                 press_action="async_restart",
@@ -199,11 +200,12 @@ class EPGButton(ButtonEntity):
 
     def __init__(self, entry: ConfigEntry, proxy: EPGProxy, action: str) -> None:
         """Bind a maintenance button to the entry's cache."""
+        unique_id = _require_config_entry_unique_id(entry)
         self.proxy = proxy
         self.action = action
-        self._attr_unique_id = f"{entry.unique_id}::epg::{action}"
+        self._attr_unique_id = f"{unique_id}::epg::{action}"
         self._attr_translation_key = f"epg_{action}"
-        self._attr_device_info = {"identifiers": {(DOMAIN, entry.unique_id)}}
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, unique_id)})
 
     async def async_press(self) -> None:
         """Refresh or revoke the previous URL."""
