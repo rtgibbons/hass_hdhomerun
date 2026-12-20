@@ -15,10 +15,10 @@ from custom_components.hdhomerun.const import (
     DOMAIN,
 )
 from custom_components.hdhomerun.epg import EPGProxy
+from custom_components.hdhomerun.epg_sensors import EPGDiagnostic
 from custom_components.hdhomerun.pyhdhr.const import DiscoverMode
 from custom_components.hdhomerun.sensor import (
     AdditionalSensorDescription,
-    EPGDiagnostic,
     HDHomerunSensor,
     HDHomerunTunerSensor,
     async_setup_entry,

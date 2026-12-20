@@ -376,7 +376,7 @@ async def test_m3u_view_uses_capability_token(monkeypatch):
 async def test_status_sensor_urls_and_lineup_matches(monkeypatch):
     """The status sensor exposes every capability URL and lineup match counts."""
     from custom_components.hdhomerun.const import CONF_DATA_COORDINATOR_GENERAL
-    from custom_components.hdhomerun.sensor import EPGStatus
+    from custom_components.hdhomerun.epg_sensors import EPGStatus
 
     monkeypatch.setattr(epg, "Store", lambda *args, **kwargs: Store())
     proxy = epg.EPGProxy(Hass(), "entry", "192.0.2.1", 6)
