@@ -7,10 +7,10 @@ import dataclasses
 import logging
 import os.path
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import date, datetime, timezone
 from enum import StrEnum
-from typing import Any, Callable
+from typing import Any
 
 from homeassistant.components.sensor import DOMAIN as ENTITY_DOMAIN
 from homeassistant.components.sensor import (
@@ -18,13 +18,13 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorEntityDescription,
     SensorStateClass,
-    StateType,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import PERCENTAGE, UnitOfDataRate, UnitOfFrequency
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from . import HDHomerunEntity, HDHomerunTunerEntity, entity_cleanup
@@ -181,12 +181,12 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Create the sensor."""
-    coordinator_general: DataUpdateCoordinator = hass.data[DOMAIN][
-        config_entry.entry_id
-    ][CONF_DATA_COORDINATOR_GENERAL]
-    coordinator_tuner: DataUpdateCoordinator = hass.data[DOMAIN][config_entry.entry_id][
-        CONF_DATA_COORDINATOR_TUNER_STATUS
-    ]
+    coordinator_general: DataUpdateCoordinator[HDHomeRunDevice | None] = hass.data[
+        DOMAIN
+    ][config_entry.entry_id][CONF_DATA_COORDINATOR_GENERAL]
+    coordinator_tuner: DataUpdateCoordinator[HDHomeRunDevice | None] = hass.data[
+        DOMAIN
+    ][config_entry.entry_id][CONF_DATA_COORDINATOR_TUNER_STATUS]
 
     sensors: list = []
     sensors_to_remove: list[HDHomerunSensor] = []
@@ -443,7 +443,7 @@ class HDHomerunSensor(HDHomerunEntity, SensorEntity):
     def __init__(
         self,
         config_entry: ConfigEntry,
-        coordinator: DataUpdateCoordinator,
+        coordinator: DataUpdateCoordinator[HDHomeRunDevice | None],
         description: SensorEntityDescription,
         additional_description: AdditionalSensorDescription | None = None,
     ) -> None:
@@ -486,7 +486,7 @@ class HDHomerunTunerSensor(HDHomerunTunerEntity, SensorEntity):
     def __init__(
         self,
         config_entry: ConfigEntry,
-        coordinator: DataUpdateCoordinator,
+        coordinator: DataUpdateCoordinator[HDHomeRunDevice | None],
         description: SensorEntityDescription,
         device_name: str,
         additional_description: AdditionalSensorDescription | None = None,
