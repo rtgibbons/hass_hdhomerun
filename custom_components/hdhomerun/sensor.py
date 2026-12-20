@@ -96,7 +96,7 @@ class EPGStatus(SensorEntity):
             **proxy.summary,
         }
         device = self.hass.data[DOMAIN][self.entry.entry_id][CONF_DATA_COORDINATOR_GENERAL].data
-        lineup = device.channels or []
+        lineup = getattr(device, "channels", None) or []
         unmatched = [f"{channel.get('GuideNumber', '?')} {channel.get('GuideName', '')}" for channel in lineup
                      if proxy.index.match(channel.get("GuideNumber"), channel.get("GuideName")) is None]
         attrs["lineup_channels"] = len(lineup)

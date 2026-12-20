@@ -242,6 +242,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
 
     async def _async_refresh_lineup() -> None:
         """Refresh the lineup at startup and after HA-run scans, never by polling."""
+        if coordinator_general.data is None:
+            return
         try:
             await _async_press_refresh_button(
                 hass,

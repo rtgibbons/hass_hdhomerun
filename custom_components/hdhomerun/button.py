@@ -103,7 +103,10 @@ async def async_setup_entry(
             )
         )
 
-    if coordinator.data.discovery_method is DiscoverMode.HTTP:
+    if (
+        coordinator.data is not None
+        and coordinator.data.discovery_method is DiscoverMode.HTTP
+    ):
         buttons.append(
             LineupButton(
                 config_entry=config_entry,
