@@ -115,6 +115,12 @@ interrupt viewing or recordings; rotating the guide URL invalidates existing
 XMLTV and M3U links. These dashboard actions require confirmation. **Opening the
 page never executes an action.** Restart HDHomeRun restarts the receiver, not HA.
 
+The existing firmware tile opens Home Assistant's update dialog, where an
+available firmware update can be installed manually. Installation reboots the
+receiver and interrupts streams and recordings. If a request fails or times out
+with an uncertain outcome, check the receiver and firmware status before retrying.
+See the [entity reference](entities.md#buttons-and-controls).
+
 ## Language, dates, and units
 
 Dashboard text follows each viewer's language: `en` uses **Program/Favorites**

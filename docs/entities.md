@@ -66,7 +66,15 @@ in [reception alerts](dashboard.md#capacity-history-and-reception-alerts).
 | Refresh EPG | Fetch the guide now; requires the proxy |
 | Rotate EPG URL | Invalidate existing XMLTV/M3U URLs; requires the proxy |
 | Channel Sources (select) | Choose the source before starting a channel scan |
-| Firmware (update) | Receiver firmware information/update entity |
+| Firmware (update) | Receiver firmware information and manual installation of an available update |
+
+Open the firmware update entity and use Home Assistant's update dialog to install
+an available update. Installation reboots the receiver and interrupts streams
+and recordings. If the request fails or times out and its outcome is uncertain,
+check the receiver and firmware status before retrying; the integration does not
+automatically retry the install request. Availability depends on the receiver
+and discovery method. No firmware backup or specific-version installation is
+provided.
 
 The bundled dashboard asks for confirmation before scans, receiver restarts, and
 URL rotation. Direct button calls and automations are separate from that UI;

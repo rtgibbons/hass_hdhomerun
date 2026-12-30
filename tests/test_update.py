@@ -144,3 +144,94 @@ async def test_install_rejects_duplicates_and_clears_progress_on_cancel(firmware
         with pytest.raises(asyncio.CancelledError):
             await first
     assert entity.in_progress is False
+
+
+@pytest.mark.asyncio
+async def test_install_through_ha_service_and_receiver_http(hass, config_entry, monkeypatch):
+    """Exercise the real service, update entity, coordinator and HTTP client together."""
+    import logging
+    import shutil
+    from pathlib import Path
+
+    from aiohttp import web
+    from aiohttp.test_utils import TestServer
+    from homeassistant import auth, loader
+    from homeassistant.components import update as ha_update
+    from homeassistant.config_entries import ConfigEntryState, current_entry
+    from homeassistant.helpers import frame
+    from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+    from homeassistant.setup import async_setup_component
+
+    from custom_components.hdhomerun.const import CONF_DATA_COORDINATOR_GENERAL, DOMAIN
+    from custom_components.hdhomerun.pyhdhr.const import DiscoverMode
+    from custom_components.hdhomerun.pyhdhr.device import HDHomeRunDevice
+
+    monkeypatch.setattr(update, "INSTALL_POLL_SECS", 0)
+    requests = []
+    probes = 0
+
+    async def install(request):
+        assert dict(request.query) == {"upgrade": "install"}
+        requests.append(request.method)
+        return web.Response(text="Installing")
+
+    async def discover(request):
+        nonlocal probes
+        probes += 1
+        if probes == 1:
+            return web.Response(status=503)
+        return web.json_response({
+            "FirmwareVersion": "20260326" if probes == 2 else "20261224",
+            "BaseURL": str(request.url.origin()),
+            "ModelNumber": "HDHR Test", "DeviceID": "1234ABCD",
+        })
+
+    app = web.Application()
+    app.router.add_post("/system.post", install)
+    app.router.add_get("/discover.json", discover)
+    async with TestServer(app) as server, aiohttp.ClientSession() as session:
+        device = HDHomeRunDevice(f"{server.host}:{server.port}", DiscoverMode.HTTP)
+        device._session = session
+        device._raw_details["discover"] = {
+            "FirmwareVersion": "20260326", "UpgradeAvailable": "20261224",
+            "BaseURL": str(server.make_url("/")).rstrip("/"),
+        }
+
+        async def refresh():
+            await device.async_gather_details()
+            return device
+
+        coordinator = DataUpdateCoordinator(
+            hass, logging.getLogger(__name__), name="firmware test",
+            config_entry=config_entry, update_method=refresh,
+        )
+        coordinator.async_set_updated_data(device)
+        hass.data[DOMAIN] = {config_entry.entry_id: {CONF_DATA_COORDINATOR_GENERAL: coordinator}}
+        await hass.async_add_executor_job(
+            shutil.copytree, Path(update.__file__).parent,
+            Path(hass.config.config_dir) / "custom_components" / DOMAIN,
+        )
+        loader.async_setup(hass)
+        frame.async_setup(hass)
+        hass.auth = await auth.auth_manager_from_config(hass, [], [])
+        assert await async_setup_component(hass, "update", {})
+        # The shared routes are unrelated to this platform; its coordinator is ready.
+        hass.config.components.add(DOMAIN)
+        config_entry._async_set_state(hass, ConfigEntryState.SETUP_IN_PROGRESS, None)
+        token = current_entry.set(config_entry)
+        try:
+            await ha_update.async_setup_entry(hass, config_entry)
+        finally:
+            current_entry.reset(token)
+        states = hass.states.async_all("update")
+        assert len(states) == 1
+        entity_id = states[0].entity_id
+        assert states[0].attributes["installed_version"] == "20260326"
+        await hass.services.async_call("update", "install", {"entity_id": entity_id}, blocking=True)
+        state = hass.states.get(entity_id)
+        assert state.state == "off"
+        assert state.attributes["installed_version"] == "20261224"
+        assert state.attributes["in_progress"] is False
+        assert requests == ["POST"]
+        assert probes >= 4
+        await ha_update.async_unload_entry(hass, config_entry)
