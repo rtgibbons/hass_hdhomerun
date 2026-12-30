@@ -12,6 +12,9 @@ only if your players need it.
 | [XMLTV guide and M3U playlist](epg.md) | Guide refreshes, player URLs, cache behavior, and security |
 | [Entity reference](entities.md) | Available entities and their meanings |
 | [Troubleshooting](troubleshooting.md) | Common problems, diagnostics, and logging |
+| [2026.12.2 release notes](releases/2026.12.2.md) | Firmware installation, upgrade guidance, and rollback |
+| [2026.12.1 release notes](releases/2026.12.1.md) | December upstream maintenance and compatibility |
+| [2026.11.1 release notes](releases/2026.11.1.md) | Dashboard, guide proxy, and other fork features |
 | [2026.10.1 release notes](releases/2026.10.1.md) | First stable fork snapshot, upgrade guidance, and rollback |
 | [Release and HACS submission](releasing.md) | Maintainer checklist, licensing, validation, and publishing gates |
 

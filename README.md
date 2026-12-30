@@ -30,7 +30,9 @@ integration, not a Home Assistant app/add-on or an official SiliconDust product.
 - **Optional XMLTV and M3U proxy:** cached guide data and a matching channel
   playlist for compatible players, with freshness and failure diagnostics.
 - **Device controls:** refresh the lineup or guide, scan channels, and restart
-  the receiver. Dashboard maintenance actions ask for confirmation.
+  the receiver. Install available firmware manually through the update entity;
+  installation reboots the receiver and interrupts streams and recordings.
+  Dashboard maintenance actions ask for confirmation.
 - **English localization:** US and British display text, with Home Assistant
   language, clock, and sensor-unit preferences respected.
 
@@ -89,7 +91,7 @@ user-owned layout instead.
 | [XMLTV guide and M3U playlist](docs/epg.md) | Player setup, cache behavior, diagnostics, and URL security |
 | [Entity reference](docs/entities.md) | Sensors, buttons, controls, and capability requirements |
 | [Troubleshooting](docs/troubleshooting.md) | Browser refresh, missing entities, guide failures, and debug logs |
-| [2026.10.1 release notes](docs/releases/2026.10.1.md) | Release highlights, upgrade steps, and rollback |
+| [2026.12.2 release notes](docs/releases/2026.12.2.md) | Firmware installation, upgrade steps, and rollback |
 | [Release preparation](docs/releasing.md) | Branch model, validation, licensing research, and publication gates |
 
 See the [documentation index](docs/README.md) for a suggested reading order.
