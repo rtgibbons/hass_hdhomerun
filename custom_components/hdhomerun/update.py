@@ -27,11 +27,11 @@ from .const import CONF_DATA_COORDINATOR_GENERAL, DOMAIN
 from .pyhdhr.const import DiscoverMode
 from .pyhdhr.discover import HDHomeRunDevice
 
-# Captured on a HDHR5-4DT: ~24 s flashing, then 5-7 s without answering.
-# shortcut: one missed probe counts as the restart, so a network blip while
-# flashing would fail the install early; require consecutive misses if that bites.
+# Probes are short-lived; the receiver may keep serving old firmware while flashing.
 INSTALL_POLL_SECS: int = 2
 INSTALL_PROBE_TIMEOUT_SECS: int = 2
+INSTALL_REQUEST_TIMEOUT_SECS: int = 10
+INSTALL_REFRESH_TIMEOUT_SECS: int = 10
 # Generous in case the device still has to download the release.
 INSTALL_TIMEOUT_SECS: int = 10 * 60
 
@@ -76,7 +76,7 @@ async def async_setup_entry(
 class HDHomerunUpdate(HDHomerunEntity, UpdateEntity, ABC):
     """Representation of an HDHomeRun update entity."""
 
-    _attr_supported_features = UpdateEntityFeature.INSTALL
+    _attr_supported_features = UpdateEntityFeature.INSTALL | UpdateEntityFeature.PROGRESS
 
     def __init__(
         self,
@@ -96,50 +96,74 @@ class HDHomerunUpdate(HDHomerunEntity, UpdateEntity, ABC):
         self, version: str | None, backup: bool, **kwargs: Any
     ) -> None:
         """Install the pending firmware and wait for the device to report it."""
+        if self.in_progress:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="firmware_install_in_progress"
+            )
         device = self.coordinator.data
         if device is None:
-            raise HomeAssistantError("The device is not available")
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="firmware_device_unavailable"
+            )
         target: str | None = device.latest_version
         if not target:
-            raise HomeAssistantError("No firmware update is available")
-
-        try:
-            await device.async_upgrade_install()
-        except aiohttp.ClientError as err:
             raise HomeAssistantError(
-                f"The device rejected the install request: {err}"
-            ) from err
-
-        # The device keeps serving the old version while it flashes, then stops
-        # answering while it restarts. Coordinator refreshes just stall through
-        # that gap, so probe with a short timeout to see the restart happen.
-        restarted = False
-        reported: str | None = None
-        try:
-            async with asyncio.timeout(INSTALL_TIMEOUT_SECS):
-                while reported != target and not (restarted and reported):
-                    await asyncio.sleep(INSTALL_POLL_SECS)
-                    try:
-                        reported = await device.async_get_firmware_version(
-                            timeout=INSTALL_PROBE_TIMEOUT_SECS
-                        )
-                    except (aiohttp.ClientError, TimeoutError):
-                        restarted, reported = True, None
-        except TimeoutError:
-            minutes = INSTALL_TIMEOUT_SECS // 60
-            raise HomeAssistantError(
-                f"The device restarted but did not come back within {minutes} minutes"
-                if restarted
-                else f"The device did not restart to install {target} within"
-                f" {minutes} minutes"
-            ) from None
-
-        # Only once the device answers: a refresh of an unresponsive device can hang.
-        await self.coordinator.async_refresh()
-        if reported != target:
-            raise HomeAssistantError(
-                f"The device restarted on firmware {reported} instead of {target}"
+                translation_domain=DOMAIN, translation_key="firmware_no_update"
             )
+
+        self._attr_in_progress = True
+        self.async_write_ha_state()
+        try:
+            try:
+                # Never retry this POST: a lost response can mean it was accepted.
+                async with asyncio.timeout(INSTALL_REQUEST_TIMEOUT_SECS):
+                    await device.async_upgrade_install()
+            except aiohttp.ClientResponseError as err:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="firmware_request_rejected",
+                    translation_placeholders={"status": str(err.status)},
+                ) from err
+            except (aiohttp.ClientError, TimeoutError) as err:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="firmware_request_uncertain"
+                ) from err
+
+            try:
+                async with asyncio.timeout(INSTALL_TIMEOUT_SECS):
+                    while True:
+                        await asyncio.sleep(INSTALL_POLL_SECS)
+                        try:
+                            reported = await device.async_get_firmware_version(
+                                timeout=INSTALL_PROBE_TIMEOUT_SECS
+                            )
+                        except (aiohttp.ClientError, TimeoutError):
+                            continue
+                        if reported == target:
+                            break
+                        # Old firmware and missed probes do not prove a failed reboot.
+            except TimeoutError as err:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="firmware_install_timeout",
+                    translation_placeholders={"version": target},
+                ) from err
+
+            try:
+                # Even a successful probe does not guarantee the next request answers.
+                async with asyncio.timeout(INSTALL_REFRESH_TIMEOUT_SECS):
+                    await self.coordinator.async_refresh()
+            except TimeoutError as err:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="firmware_refresh_failed",
+                    translation_placeholders={"version": target},
+                ) from err
+        finally:
+            self._attr_in_progress = False
+            self.async_write_ha_state()
+
+    @property
+    def in_progress(self) -> bool:
+        """Report installation progress for the UI and duplicate service-call guard."""
+        return self._attr_in_progress
 
     @property
     def installed_version(self) -> str | None:

@@ -112,6 +112,29 @@
             }
         }
     },
+    "exceptions": {
+        "firmware_device_unavailable": {
+            "message": "The receiver is not available."
+        },
+        "firmware_no_update": {
+            "message": "No receiver firmware update is available."
+        },
+        "firmware_install_in_progress": {
+            "message": "A receiver firmware installation is already in progress."
+        },
+        "firmware_request_rejected": {
+            "message": "The receiver rejected the firmware install request (HTTP {status})."
+        },
+        "firmware_request_uncertain": {
+            "message": "The firmware install request could not be confirmed. The receiver may already be updating; check it before retrying."
+        },
+        "firmware_install_timeout": {
+            "message": "The receiver did not report firmware {version} before the installation deadline. The update may still be running; check the receiver before retrying."
+        },
+        "firmware_refresh_failed": {
+            "message": "The receiver reported firmware {version}, but Home Assistant could not refresh its status in time. Do not reinstall; check the receiver status."
+        }
+    },
     "selector": {
         "channel_format": {
             "options": {

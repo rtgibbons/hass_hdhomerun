@@ -502,12 +502,13 @@ class HDHomeRunDevice:
         """Install the pending firmware upgrade; the device reboots afterwards."""
         _LOGGER.debug(self._log_formatter.format("entered"))
         try:
-            await self._session.post(
+            async with self._session.post(
                 url=f"{self.base_url}/{DevicePaths.SYSTEM_ACTION.value}",
                 params={"upgrade": "install"},
                 raise_for_status=True,
                 headers={USER_AGENT: HTTP_USER_AGENT},
-            )
+            ) as resp:
+                await resp.read()
         except Exception as err:
             _LOGGER.error(self._log_formatter.format("%s; %s"), type(err), err)
             raise err from None
@@ -520,13 +521,13 @@ class HDHomeRunDevice:
 
         Raises aiohttp.ClientError or TimeoutError if the device doesn't answer in time.
         """
-        resp: aiohttp.ClientResponse = await self._session.get(
+        async with self._session.get(
             url=f"{self.base_url}/{DevicePaths.DISCOVER.value}",
             raise_for_status=True,
             headers={USER_AGENT: HTTP_USER_AGENT},
             timeout=aiohttp.ClientTimeout(total=timeout),
-        )
-        return (await resp.json()).get("FirmwareVersion")
+        ) as resp:
+            return (await resp.json()).get("FirmwareVersion")
 
     # region #-- properties --#
     @property
